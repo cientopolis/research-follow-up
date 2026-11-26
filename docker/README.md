@@ -150,11 +150,12 @@ docker compose ps
    - **`RDFS-Plus (Optimized)`** (`rdfsplus-optimized`, motor ligero por defecto), o
    - **`OWL-Max (Optimized)`** (`owl-max-optimized`, razonador **OWL-DL** expresivo).
    Luego hacé clic en **Create**.
-5. Volvé a la raíz del proyecto en la terminal de Linux y ejecutá el script de carga de ontologías (`VIVO`, `DBLP`, `CSO`):
+5. Volvé a la raíz del proyecto en la terminal de Linux y ejecutá el script de carga de ontologías (`VIVO`, `DBLP`, `CSO`, `KANBAN`):
    ```bash
    cd ~/research-follow-up
    python3 import_ontologies.py
    ```
+   *(Para cargar únicamente una ontología nueva en un servidor ya en marcha sin re-subir las demás ni alterar datos, usá `python3 import_ontologies.py --only=kanban`.)*
    *(El script lee automáticamente `docker/.env.production` —incluyendo `GRAPHDB_RULESET` si lo definiste—, usa librerías nativas de Python sin requerir `pip install`, y verás el mensaje `Código de respuesta: 204` para cada ontología).*
    > 💡 **Tip — Cambiar el motor de inferencia después del deploy:**
    > - **Desde la interfaz web de DireAtento (en caliente):** Entrá al menú de tu usuario arriba a la derecha → **⚙️ Configuración General** → sección **🧠 Razonamiento e Inferencia GraphDB** y cambiá el desplegable **⚙️ Motor de Inferencia en GraphDB (Ruleset)** entre **RDFS-Plus (`rdfsplus-optimized`)** y **OWL-DL (`owl-max-optimized`)**.
@@ -194,8 +195,9 @@ cd ~/research-follow-up
 2. Ejecuta `docker compose --env-file .env.production build app` (compila el nuevo frontend y backend mientras la versión anterior sigue corriendo).
 3. Ejecuta `docker compose --env-file .env.production up -d --no-deps app`:
    - Reemplaza **únicamente** el contenedor `app` en ~2 segundos.
-   - **GraphDB (`direatento-graphdb`) no se detiene ni se reinicia**, conservando todos los nodos, reuniones y conexiones intactos.
-4. Limpia las imágenes antiguas con `docker image prune -f`.
+   - **GraphDB (`direatento-graphdb`) no se detiene ni se reinicia**, conservando todos los nodos, reuniones, tareas y conexiones intactos.
+4. Ejecuta automáticamente `python3 import_ontologies.py --only=kanban` de forma **aditiva e idempotente** (agrega el esquema OWL del Tablero Kanban sin borrar ni modificar ningún dato existente en GraphDB).
+5. Limpia las imágenes antiguas con `docker image prune -f`.
 
 ---
 
