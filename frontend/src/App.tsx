@@ -11,6 +11,7 @@ import { MindmapCanvas } from './components/MindmapCanvas';
 import { AdminUsersModal } from './components/AdminUsersModal';
 import { AdminCatalogPanel } from './components/AdminCatalogPanel';
 import { MeetingsPanel } from './components/MeetingsPanel';
+import { KanbanPanel } from './components/KanbanPanel';
 import { lit, iri, httpIri, num, isValidUriSuffix } from './utils/sparql';
 
 interface RDFNode {
@@ -726,8 +727,8 @@ SELECT ?s ?p ?o WHERE {
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(false);
   const [editingCatalogNode, setEditingCatalogNode] = useState<{ uri: string; label: string; type: string; rank?: string; deadlineMonth?: string; subject?: string; externalUrl?: string } | null>(null);
 
-  // View switcher state: 'canvas' vs 'meetings' vs 'admin-catalog'
-  const [currentView, setCurrentView] = useState<'canvas' | 'meetings' | 'admin-catalog'>('canvas');
+  // View switcher state: 'canvas' vs 'meetings' vs 'kanban' vs 'admin-catalog'
+  const [currentView, setCurrentView] = useState<'canvas' | 'meetings' | 'kanban' | 'admin-catalog'>('canvas');
 
   // SuperAdmin User Management Modal state
   const [showAdminModal, setShowAdminModal] = useState(false);
@@ -2636,6 +2637,23 @@ SELECT ?s ?p ?o WHERE {
             >
               📅 Agenda / Reuniones
             </button>
+            <button
+              onClick={() => setCurrentView('kanban')}
+              style={{
+                background: currentView === 'kanban' ? 'var(--bg-surface)' : 'transparent',
+                color: currentView === 'kanban' ? 'var(--text-main)' : 'var(--text-muted)',
+                border: 'none',
+                padding: '6px 14px',
+                borderRadius: '8px',
+                fontSize: '0.8rem',
+                fontWeight: currentView === 'kanban' ? 600 : 400,
+                cursor: 'pointer',
+                boxShadow: currentView === 'kanban' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
+                transition: 'all 0.2s'
+              }}
+            >
+              📋 Kanban
+            </button>
             {isSuperAdmin && (
               <button
                 onClick={() => setCurrentView('admin-catalog')}
@@ -3000,6 +3018,12 @@ SELECT ?s ?p ?o WHERE {
           fetchWithAuth={fetchWithAuth}
           canvasNodes={nodes.map(n => ({ uri: n.uri, label: n.label, type: n.type }))}
           onRefreshCanvas={fetchGraphData}
+        />
+      ) : currentView === 'kanban' ? (
+        <KanbanPanel
+          userUid={user.uid}
+          fetchWithAuth={fetchWithAuth}
+          canvasNodes={nodes.map(n => ({ uri: n.uri, label: n.label, type: n.type }))}
         />
       ) : (
         <>

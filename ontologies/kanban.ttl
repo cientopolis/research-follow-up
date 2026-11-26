@@ -1,0 +1,161 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix tmo: <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#> .
+@prefix rfu: <http://cientopolis.org/rfu/> .
+@prefix kanban: <http://cientopolis.org/rfu/kanban#> .
+
+# ==============================================================================
+# DireAtento Kanban & Task Model Ontology (TMO Extension)
+# ==============================================================================
+<http://cientopolis.org/rfu/kanban>
+    rdf:type owl:Ontology ;
+    rdfs:label "DireAtento Kanban Ontology (TMO Extension)"@es ;
+    rdfs:comment "Extensión OWL/RDFS de la NEPOMUK Task Model Ontology (TMO) para gestionar tableros Kanban personales con columnas personalizables y vinculación semántica con entidades del lienzo de investigación."@es ;
+    owl:versionInfo "1.0.0" .
+
+# ==============================================================================
+# Classes
+# ==============================================================================
+tmo:Task
+    rdf:type owl:Class ;
+    rdfs:label "Task"@en , "Tarea"@es ;
+    rdfs:comment "Unidad de trabajo personal basada en NEPOMUK Task Model Ontology (TMO)."@es .
+
+tmo:TaskState
+    rdf:type owl:Class ;
+    rdfs:label "Task State"@en , "Estado de Tarea"@es ;
+    rdfs:comment "Estado del ciclo de vida de una tarea TMO."@es .
+
+kanban:Board
+    rdf:type owl:Class ;
+    rdfs:label "Kanban Board"@en , "Tablero Kanban"@es ;
+    rdfs:comment "Tablero Kanban en el espacio personal de un usuario que agrupa columnas personalizadas."@es .
+
+kanban:Column
+    rdf:type owl:Class ;
+    rdfs:subClassOf tmo:TaskState ;
+    rdfs:label "Kanban Column"@en , "Columna Kanban"@es ;
+    rdfs:comment "Columna personalizable dentro de un tablero Kanban que representa una etapa del flujo de trabajo."@es .
+
+kanban:Card
+    rdf:type owl:Class ;
+    rdfs:subClassOf tmo:Task ;
+    rdfs:label "Kanban Card"@en , "Tarjeta Kanban"@es ;
+    rdfs:comment "Especialización de tmo:Task representada visualmente como tarjeta en un tablero Kanban."@es .
+
+# ==============================================================================
+# Object Properties — Structure
+# ==============================================================================
+kanban:hasColumn
+    rdf:type owl:ObjectProperty ;
+    rdfs:domain kanban:Board ;
+    rdfs:range kanban:Column ;
+    owl:inverseOf kanban:belongsToBoard ;
+    rdfs:label "has column"@en , "tiene columna"@es .
+
+kanban:belongsToBoard
+    rdf:type owl:ObjectProperty ;
+    rdfs:domain kanban:Column ;
+    rdfs:range kanban:Board ;
+    owl:inverseOf kanban:hasColumn ;
+    rdfs:label "belongs to board"@en , "pertenece al tablero"@es .
+
+tmo:taskState
+    rdf:type owl:ObjectProperty ;
+    rdfs:domain tmo:Task ;
+    rdfs:range tmo:TaskState ;
+    rdfs:label "task state"@en , "estado de tarea"@es .
+
+kanban:inColumn
+    rdf:type owl:ObjectProperty ;
+    rdfs:subPropertyOf tmo:taskState ;
+    rdfs:domain tmo:Task ;
+    rdfs:range kanban:Column ;
+    rdfs:label "in column"@en , "en columna"@es .
+
+# ==============================================================================
+# Object Properties — Semantic Links to Canvas Entities
+# (All subproperties of rfu:involvesNode for Pomodoro & GraphDB compatibility)
+# ==============================================================================
+rfu:involvesNode
+    rdf:type owl:ObjectProperty ;
+    rdfs:domain tmo:Task ;
+    rdfs:label "involves node"@en , "involucra nodo"@es .
+
+kanban:forProject
+    rdf:type owl:ObjectProperty ;
+    rdfs:subPropertyOf rfu:involvesNode ;
+    rdfs:domain tmo:Task ;
+    rdfs:label "for project"@en , "para proyecto"@es .
+
+kanban:involvesPerson
+    rdf:type owl:ObjectProperty ;
+    rdfs:subPropertyOf rfu:involvesNode ;
+    rdfs:domain tmo:Task ;
+    rdfs:label "involves person"@en , "involucra persona"@es .
+
+kanban:aboutTopic
+    rdf:type owl:ObjectProperty ;
+    rdfs:subPropertyOf rfu:involvesNode ;
+    rdfs:domain tmo:Task ;
+    rdfs:label "about topic"@en , "sobre temática"@es .
+
+kanban:relatesToPublication
+    rdf:type owl:ObjectProperty ;
+    rdfs:subPropertyOf rfu:involvesNode ;
+    rdfs:domain tmo:Task ;
+    rdfs:label "relates to publication"@en , "relacionada a publicación o tesis"@es .
+
+kanban:relatesToEvent
+    rdf:type owl:ObjectProperty ;
+    rdfs:subPropertyOf rfu:involvesNode ;
+    rdfs:domain tmo:Task ;
+    rdfs:label "relates to event"@en , "relacionada a evento o reunión"@es .
+
+kanban:relatesToResource
+    rdf:type owl:ObjectProperty ;
+    rdfs:subPropertyOf rfu:involvesNode ;
+    rdfs:domain tmo:Task ;
+    rdfs:label "relates to resource"@en , "relacionada a recurso"@es .
+
+# ==============================================================================
+# Datatype Properties
+# ==============================================================================
+kanban:columnIndex
+    rdf:type owl:DatatypeProperty ;
+    rdfs:domain kanban:Column ;
+    rdfs:range xsd:integer ;
+    rdfs:label "column index"@en , "orden de columna"@es .
+
+kanban:columnColor
+    rdf:type owl:DatatypeProperty ;
+    rdfs:domain kanban:Column ;
+    rdfs:range xsd:string ;
+    rdfs:label "column color"@en , "color de columna"@es .
+
+kanban:wipLimit
+    rdf:type owl:DatatypeProperty ;
+    rdfs:domain kanban:Column ;
+    rdfs:range xsd:integer ;
+    rdfs:label "WIP limit"@en , "límite WIP"@es .
+
+kanban:cardOrder
+    rdf:type owl:DatatypeProperty ;
+    rdfs:domain tmo:Task ;
+    rdfs:range xsd:integer ;
+    rdfs:label "card order"@en , "orden de tarjeta"@es .
+
+tmo:priority
+    rdf:type owl:DatatypeProperty ;
+    rdfs:domain tmo:Task ;
+    rdfs:range xsd:string ;
+    rdfs:label "priority"@en , "prioridad"@es .
+
+tmo:dueDate
+    rdf:type owl:DatatypeProperty ;
+    rdfs:domain tmo:Task ;
+    rdfs:range xsd:date ;
+    rdfs:label "due date"@en , "fecha límite"@es .

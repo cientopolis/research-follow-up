@@ -574,6 +574,49 @@ SELECT ?s ?p ?o WHERE {
 *   **📄 CSV (`csv`)**: Valores separados por comas con opción rápida de copiado para análisis de datos tabulares.
 *   **📑 TSV (`tsv`)**: Valores separados por tabulaciones ideal para pegar directamente en Google Sheets o Excel.
 
+---
+
+## 8. Tablero Kanban Personal Semántico (`KanbanPanel.tsx` / `ontologies/kanban.ttl`)
+
+El tablero Kanban personal reutiliza la clase `tmo:Task` de la **NEPOMUK Task Model Ontology (TMO)** (compatible con el Pomodoro) y la extiende con la ontología OWL/Turtle `ontologies/kanban.ttl` (`PREFIX kanban: <http://cientopolis.org/rfu/kanban#>`):
+
+- **`kanban:Board`**: Tablero personal por usuario (`rfu:createdBy <userUri>`).
+- **`kanban:Column`** (`rdfs:subClassOf tmo:TaskState`): Columnas personalizables con `rdfs:label`, `kanban:columnIndex`, `kanban:columnColor` y `kanban:wipLimit` opcional.
+- **`kanban:Card`** (`rdfs:subClassOf tmo:Task`): Tarjetas de tarea vinculadas a una columna (`kanban:inColumn`), orden (`kanban:cardOrder`), prioridad (`tmo:priority`), fecha límite (`tmo:dueDate`) y múltiples nodos del lienzo mediante subpropiedades de `rfu:involvesNode`:
+  - `kanban:forProject` (Proyectos)
+  - `kanban:involvesPerson` (Investigadores y Tesistas)
+  - `kanban:aboutTopic` (Temáticas CSO)
+  - `kanban:relatesToPublication` (Papers, Borradores y Tesis)
+  - `kanban:relatesToEvent` (Reuniones, Conferencias y Revistas)
+  - `kanban:relatesToResource` (Datasets, Carpetas, Mapas Mentales y otros recursos)
+
+### 8.1 Consultar columnas y tarjetas del tablero personal
+*   **Archivo origen**: [kanban.ts](file:///Users/dtorres/development/research-follow-up/frontend/src/utils/kanban.ts)
+    ```sparql
+    PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+    PREFIX dcterms: <http://purl.org/dc/terms/>
+    PREFIX tmo: <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#>
+    PREFIX kanban: <http://cientopolis.org/rfu/kanban#>
+    PREFIX rfu: <http://cientopolis.org/rfu/>
+
+    SELECT DISTINCT ?task ?title ?description ?col ?cardOrder ?priority ?dueDate ?status ?involvedNode WHERE {
+      <${boardUri}> kanban:hasColumn ?col .
+      ?task rdf:type tmo:Task ;
+            rfu:createdBy <${userUri}> ;
+            kanban:inColumn ?col .
+      OPTIONAL { ?task dcterms:title ?title }
+      OPTIONAL { ?task dcterms:description ?description }
+      OPTIONAL { ?task kanban:cardOrder ?cardOrder }
+      OPTIONAL { ?task tmo:priority ?priority }
+      OPTIONAL { ?task tmo:dueDate ?dueDate }
+      OPTIONAL { ?task rfu:taskStatus ?status }
+      OPTIONAL { ?task rfu:involvesNode ?involvedNode }
+    }
+    ORDER BY ASC(?cardOrder)
+    ```
+
+
 
 
 

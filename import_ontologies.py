@@ -46,7 +46,8 @@ def main():
     ontologies = [
         ('VIVO', config.get('PATH_ONTOLOGY_VIVO', './ontologies/vivo.owl'), 'application/rdf+xml'),
         ('DBLP', config.get('PATH_ONTOLOGY_DBLP', './ontologies/dblp-schema.ttl'), 'text/turtle'),
-        ('CSO', config.get('PATH_ONTOLOGY_CSO', './ontologies/CSO.3.5.ttl'), 'text/turtle')
+        ('CSO', config.get('PATH_ONTOLOGY_CSO', './ontologies/CSO.3.5.ttl'), 'text/turtle'),
+        ('KANBAN', config.get('PATH_ONTOLOGY_KANBAN', './ontologies/kanban.ttl'), 'text/turtle')
     ]
     
     # Endpoint para subir enunciados (statements)
