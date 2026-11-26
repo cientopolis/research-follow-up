@@ -84,6 +84,34 @@ export const ALL_SEMANTIC_LINK_PREDICATES = [
   `${KANBAN_NS}relatesToResource`,
 ];
 
+export const CANVAS_EXCLUDED_KANBAN_TYPES = [
+  `${KANBAN_NS}Board`,
+  `${KANBAN_NS}Column`,
+  `${KANBAN_NS}Card`,
+  `${TMO_NS}Task`,
+  `${TMO_NS}TaskState`,
+];
+
+/**
+ * Returns true if a resource URI or RDF type belongs to the Kanban/TMO domain
+ * and should stay in GraphDB without cluttering the visual research canvas.
+ */
+export function isKanbanInternalResource(uri: string, typeUri?: string): boolean {
+  if (typeUri) {
+    if (
+      typeUri.startsWith(KANBAN_NS) ||
+      typeUri === `${TMO_NS}Task` ||
+      typeUri === `${TMO_NS}TaskState`
+    ) {
+      return true;
+    }
+  }
+  return (
+    uri.includes('/kanban_board_') ||
+    uri.includes('/kanban_col_')
+  );
+}
+
 /**
  * Classifies any DireAtento canvas node URI/type into a semantic Kanban category
  * and determines the exact OWL subproperty of rfu:involvesNode to assert in GraphDB.

@@ -9,7 +9,9 @@ import {
   parseColumnsBindings,
   parseCardsBindings,
   isDoneColumnLabel,
+  isKanbanInternalResource,
   KANBAN_NS,
+  TMO_NS,
   RESOURCE_NS,
 } from './kanban';
 
@@ -159,5 +161,14 @@ describe('Kanban semantic ontology & SPARQL utilities', () => {
     expect(isDoneColumnLabel('Hecho')).toBe(true);
     expect(isDoneColumnLabel('DONE')).toBe(true);
     expect(isDoneColumnLabel('En progreso')).toBe(false);
+  });
+
+  it('identifies Kanban and TMO internal resources to keep them hidden from the visual canvas', () => {
+    expect(isKanbanInternalResource(`${RESOURCE_NS}kanban_board_u1`, `${KANBAN_NS}Board`)).toBe(true);
+    expect(isKanbanInternalResource(`${RESOURCE_NS}kanban_col_u1_todo`, `${KANBAN_NS}Column`)).toBe(true);
+    expect(isKanbanInternalResource(`${RESOURCE_NS}task_123`, `${TMO_NS}Task`)).toBe(true);
+    expect(isKanbanInternalResource(`${RESOURCE_NS}task_123`, `${KANBAN_NS}Card`)).toBe(true);
+    expect(isKanbanInternalResource(`${RESOURCE_NS}kanban_col_u1_todo`, 'http://www.w3.org/2002/07/owl#Thing')).toBe(true);
+    expect(isKanbanInternalResource(`${RESOURCE_NS}proj_1`, 'http://vivoweb.org/ontology/core#Project')).toBe(false);
   });
 });

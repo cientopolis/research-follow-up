@@ -12,6 +12,7 @@ import { AdminUsersModal } from './components/AdminUsersModal';
 import { AdminCatalogPanel } from './components/AdminCatalogPanel';
 import { MeetingsPanel } from './components/MeetingsPanel';
 import { KanbanPanel } from './components/KanbanPanel';
+import { isKanbanInternalResource } from './utils/kanban';
 import { lit, iri, httpIri, num, isValidUriSuffix } from './utils/sparql';
 
 interface RDFNode {
@@ -839,6 +840,16 @@ SELECT ?s ?p ?o WHERE {
         BIND(COALESCE(?url1, ?url2) AS ?externalUrl)
         BIND(COALESCE(?img1, ?img2) AS ?photoUrl)
         FILTER(STRSTARTS(STR(?node), "http://cientopolis.lifia.info.unlp.edu.ar/rfu/resource/") || STRSTARTS(STR(?node), "http://example.org/"))
+        FILTER NOT EXISTS {
+          ?node rdf:type ?excludedType .
+          FILTER(?excludedType IN (
+            <http://cientopolis.org/rfu/kanban#Board>,
+            <http://cientopolis.org/rfu/kanban#Column>,
+            <http://cientopolis.org/rfu/kanban#Card>,
+            <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#Task>,
+            <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#TaskState>
+          ))
+        }
       } LIMIT 1000
     `;
 
@@ -925,6 +936,16 @@ SELECT ?s ?p ?o WHERE {
         BIND(COALESCE(?url1, ?url2) AS ?externalUrl)
         BIND(COALESCE(?img1, ?img2) AS ?photoUrl)
         FILTER(STRSTARTS(STR(?node), "http://cientopolis.lifia.info.unlp.edu.ar/rfu/resource/") || STRSTARTS(STR(?node), "http://example.org/"))
+        FILTER NOT EXISTS {
+          ?node rdf:type ?excludedType .
+          FILTER(?excludedType IN (
+            <http://cientopolis.org/rfu/kanban#Board>,
+            <http://cientopolis.org/rfu/kanban#Column>,
+            <http://cientopolis.org/rfu/kanban#Card>,
+            <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#Task>,
+            <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#TaskState>
+          ))
+        }
       }
     `;
 
@@ -939,10 +960,20 @@ SELECT ?s ?p ?o WHERE {
       if (data.results && data.results.bindings) {
         const nodeMap: { [uri: string]: RDFNode } = {};
         const loadedPhotos: { [uri: string]: string } = {};
+        const excludedUris = new Set<string>();
+
+        data.results.bindings.forEach((b: any) => {
+          const uri = b.node?.value;
+          const type = b.type?.value;
+          if (uri && isKanbanInternalResource(uri, type)) {
+            excludedUris.add(uri);
+          }
+        });
         
         data.results.bindings.forEach((b: any) => {
           const uri = b.node.value;
           const type = b.type.value;
+          if (excludedUris.has(uri)) return;
           if (b.photoUrl && b.photoUrl.value) {
             loadedPhotos[uri] = b.photoUrl.value;
           }
@@ -1347,12 +1378,33 @@ SELECT ?s ?p ?o WHERE {
     const userUri = `http://cientopolis.org/rfu/user/${user.uid}`;
     const query = `
       PREFIX rfu: <http://cientopolis.org/rfu/>
+      PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
       SELECT DISTINCT ?from ?predicate ?to WHERE {
         ?from ?predicate ?to .
         { ?from rfu:createdBy <${userUri}> } UNION { ?from rfu:inCanvasOf <${userUri}> }
         { ?to rfu:createdBy <${userUri}> } UNION { ?to rfu:inCanvasOf <${userUri}> }
         FILTER(isURI(?to) && (STRSTARTS(STR(?from), "http://cientopolis.lifia.info.unlp.edu.ar/rfu/resource/") || STRSTARTS(STR(?from), "http://example.org/")) && (STRSTARTS(STR(?to), "http://cientopolis.lifia.info.unlp.edu.ar/rfu/resource/") || STRSTARTS(STR(?to), "http://example.org/")))
-        FILTER(?predicate != <http://cientopolis.lifia.info.unlp.edu.ar/rfu/resource/posX> && ?predicate != <http://cientopolis.lifia.info.unlp.edu.ar/rfu/resource/posY> && ?predicate != <http://example.org/resource/posX> && ?predicate != <http://example.org/resource/posY> && ?predicate != <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> && ?predicate != <http://www.w3.org/2000/01/rdf-schema#label> && ?predicate != <http://cientopolis.lifia.info.unlp.edu.ar/rfu/resource/status> && ?predicate != <http://example.org/resource/status>)
+        FILTER(?predicate != <http://cientopolis.lifia.info.unlp.edu.ar/rfu/resource/posX> && ?predicate != <http://cientopolis.lifia.info.unlp.edu.ar/rfu/resource/posY> && ?predicate != <http://example.org/resource/posX> && ?predicate != <http://example.org/resource/posY> && ?predicate != <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> && ?predicate != <http://www.w3.org/2000/01/rdf-schema#label> && ?predicate != <http://cientopolis.lifia.info.unlp.edu.ar/rfu/resource/status> && ?predicate != <http://example.org/resource/status> && !STRSTARTS(STR(?predicate), "http://cientopolis.org/rfu/kanban#"))
+        FILTER NOT EXISTS {
+          ?from rdf:type ?ft .
+          FILTER(?ft IN (
+            <http://cientopolis.org/rfu/kanban#Board>,
+            <http://cientopolis.org/rfu/kanban#Column>,
+            <http://cientopolis.org/rfu/kanban#Card>,
+            <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#Task>,
+            <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#TaskState>
+          ))
+        }
+        FILTER NOT EXISTS {
+          ?to rdf:type ?tt .
+          FILTER(?tt IN (
+            <http://cientopolis.org/rfu/kanban#Board>,
+            <http://cientopolis.org/rfu/kanban#Column>,
+            <http://cientopolis.org/rfu/kanban#Card>,
+            <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#Task>,
+            <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#TaskState>
+          ))
+        }
       }
     `;
 
