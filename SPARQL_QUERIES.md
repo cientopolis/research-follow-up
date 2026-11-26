@@ -30,6 +30,7 @@ Este documento contiene y describe todas las consultas y mutaciones SPARQL utili
 - [5. Agenda de Reuniones y Bitácora de Encuentros (`MeetingsPanel.tsx`)](#5-agenda-de-reuniones-y-bitácora-de-encuentros-meetingspaneltsx)
 - [6. Gestión del Motor de Inferencia en GraphDB (`server.js` / `App.tsx`)](#6-gestión-del-motor-de-inferencia-en-graphdb-serverjs--apptsx)
 - [7. Consola SPARQL Libre y Formatos de Salida](#7-consola-sparql-libre-y-formatos-de-salida)
+- [8. Tablero Kanban Personal Semántico (`KanbanPanel.tsx` / `ontologies/kanban.ttl`)](#8-tablero-kanban-personal-semántico-kanbanpaneltsx--ontologieskanbanttl)
 
 ---
 
@@ -615,6 +616,76 @@ El tablero Kanban personal reutiliza la clase `tmo:Task` de la **NEPOMUK Task Mo
     }
     ORDER BY ASC(?cardOrder)
     ```
+
+### 8.2 Inicializar tablero personal y columnas por defecto (`buildInitDefaultBoardMutation`)
+Crea automáticamente el `kanban:Board` personal del usuario y las 4 columnas iniciales (*Por hacer*, *En progreso*, *En revisión*, *Hecho*) la primera vez que ingresa a la pestaña Kanban.
+    ```sparql
+    PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+    PREFIX kanban: <http://cientopolis.org/rfu/kanban#>
+    PREFIX rfu: <http://cientopolis.org/rfu/>
+
+    INSERT DATA {
+      <${boardUri}> rdf:type kanban:Board ;
+        rdfs:label "Tablero Kanban Personal" ;
+        rfu:createdBy <${userUri}> ;
+        kanban:hasColumn <${colUri}> .
+      <${colUri}> rdf:type kanban:Column ;
+        rdfs:label "${label}" ;
+        kanban:belongsToBoard <${boardUri}> ;
+        kanban:columnIndex ${index} ;
+        kanban:columnColor "${color}" ;
+        rfu:createdBy <${userUri}> .
+    }
+    ```
+
+### 8.3 Crear o editar tarjeta con asociaciones semánticas (`buildSaveCardMutation`)
+Inserta (o actualiza transaccionalmente con `DELETE/INSERT`) la tarjeta como `tmo:Task` + `kanban:Card`, registrando tanto `rfu:involvesNode` como la subpropiedad semántica específica según el tipo RDF de cada nodo del lienzo vinculado.
+    ```sparql
+    PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+    PREFIX dcterms: <http://purl.org/dc/terms/>
+    PREFIX tmo: <http://www.semanticdesktop.org/ontologies/2008/05/20/tmo#>
+    PREFIX kanban: <http://cientopolis.org/rfu/kanban#>
+    PREFIX rfu: <http://cientopolis.org/rfu/>
+
+    INSERT DATA {
+      <${taskUri}> rdf:type tmo:Task ;
+        rdf:type kanban:Card ;
+        dcterms:title "${title}" ;
+        dcterms:description "${description}" ;
+        kanban:inColumn <${colUri}> ;
+        kanban:cardOrder ${order} ;
+        tmo:priority "${priority}" ;
+        rfu:taskStatus "${status}" ;
+        rfu:createdBy <${userUri}> ;
+        rfu:involvesNode <${nodeUri}> ;
+        kanban:forProject <${nodeUri}> .
+    }
+    ```
+
+### 8.4 Mover tarjeta entre columnas (`buildMoveCardMutation`)
+Actualiza `kanban:inColumn`, `kanban:cardOrder` y sincroniza `rfu:taskStatus` (`"completed"` cuando se mueve a una columna de cierre como *Hecho*/*Done*, `"pending"` en el resto).
+    ```sparql
+    PREFIX kanban: <http://cientopolis.org/rfu/kanban#>
+    PREFIX rfu: <http://cientopolis.org/rfu/>
+
+    DELETE {
+      <${taskUri}> kanban:inColumn ?oldCol ;
+                   kanban:cardOrder ?oldOrder ;
+                   rfu:taskStatus ?oldStatus .
+    }
+    INSERT {
+      <${taskUri}> kanban:inColumn <${targetColUri}> ;
+                   kanban:cardOrder ${newOrder} ;
+                   rfu:taskStatus "${newStatus}" .
+    }
+    WHERE {
+      OPTIONAL { <${taskUri}> kanban:inColumn ?oldCol }
+      OPTIONAL { <${taskUri}> kanban:cardOrder ?oldOrder }
+      OPTIONAL { <${taskUri}> rfu:taskStatus ?oldStatus }
+    }
+    ```
+
 
 
 

@@ -49,6 +49,15 @@ def main():
         ('CSO', config.get('PATH_ONTOLOGY_CSO', './ontologies/CSO.3.5.ttl'), 'text/turtle'),
         ('KANBAN', config.get('PATH_ONTOLOGY_KANBAN', './ontologies/kanban.ttl'), 'text/turtle')
     ]
+
+    # Permitir cargar solo una ontología específica sin tocar el resto (ej: --only=kanban)
+    only_arg = next((arg.split('=', 1)[1].strip().upper() for arg in sys.argv[1:] if arg.startswith('--only=')), None)
+    if only_arg:
+        ontologies = [o for o in ontologies if o[0] == only_arg]
+        if not ontologies:
+            print(f"Error: Ontología '{only_arg}' no reconocida. Opciones válidas: VIVO, DBLP, CSO, KANBAN.")
+            sys.exit(1)
+        print(f"Modo selectivo activo: se cargará únicamente la ontología {only_arg} sin alterar datos existentes.")
     
     # Endpoint para subir enunciados (statements)
     statements_endpoint = f"{url.rstrip('/')}/repositories/{repo}/statements"

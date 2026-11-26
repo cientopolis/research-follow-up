@@ -339,7 +339,7 @@ app.post('/api/admin/reset-db', checkAuth, checkSuperAdmin, async (req, res) => 
       ?s ?p ?o .
       FILTER(
         STRSTARTS(STR(?s), "http://cientopolis.lifia.info.unlp.edu.ar/rfu/") ||
-        STRSTARTS(STR(?s), "http://cientopolis.org/rfu/") ||
+        (STRSTARTS(STR(?s), "http://cientopolis.org/rfu/") && !STRSTARTS(STR(?s), "http://cientopolis.org/rfu/kanban")) ||
         STRSTARTS(STR(?s), "http://example.org/") ||
         STRSTARTS(STR(?p), "http://cientopolis.lifia.info.unlp.edu.ar/rfu/") ||
         STRSTARTS(STR(?p), "http://cientopolis.org/rfu/") ||

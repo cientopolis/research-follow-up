@@ -18,10 +18,11 @@ El sistema cuenta con una arquitectura de 3 capas modulares:
 
 ```text
 research-follow-up/
-├── ontologies/                # Ontologías OWL/TTL del dominio académico
+├── ontologies/                # Ontologías OWL/TTL del dominio académico y gestión de tareas
 │   ├── vivo.owl               # Core de investigadores, tesistas, filiaciones
 │   ├── dblp-schema.ttl        # Estructura de publicaciones y venues
-│   └── CSO.3.5.ttl            # Vocabulario de Ciencias de la Computación
+│   ├── CSO.3.5.ttl            # Vocabulario de Ciencias de la Computación
+│   └── kanban.ttl             # Extensión OWL/TMO para tableros Kanban personales y tareas
 ├── frontend/                  # Aplicación de cliente (SPA React + Vite)
 │   ├── src/
 │   │   ├── App.tsx            # Lógica interactiva del canvas y SVG overlays
@@ -79,9 +80,13 @@ cd ..
 ```
 
 ### Paso 3: Cargar Ontologías en GraphDB
-Ejecuta el script de carga en Python para subir los esquemas `VIVO`, `DBLP` y `CSO` directamente a tu base de datos:
+Ejecuta el script de carga en Python para subir los esquemas `VIVO`, `DBLP`, `CSO` y `KANBAN` directamente a tu base de datos:
 ```bash
 python3 import_ontologies.py
+```
+*Si ya tenés un entorno funcionando y solo querés cargar la ontología del Kanban sin re-subir el resto ni tocar tus datos:*
+```bash
+python3 import_ontologies.py --only=kanban
 ```
 *Si las credenciales y el servidor están corriendo, verás el mensaje de conexión exitosa e importación correcta (HTTP 204).*
 > 💡 **Blanqueo / Reset y elección del motor de inferencia desde línea de comandos**:
@@ -124,6 +129,12 @@ Levanta ambos servidores para disfrutar del Hot Module Replacement (HMR) y desar
 
 ## 🎨 Funcionalidades Destacadas del Canvas
 
+*   **Tablero Kanban Personal Semántico (`#kanbanPanel`)**:
+    *   Accesible desde la pestaña **📋 Kanban** en la barra superior, aislado en el espacio personal de cada usuario (`rfu:createdBy`).
+    *   **Modelado Ontológico (`TMO` + `ontologies/kanban.ttl`)**: Reutiliza `tmo:Task` (compatible con el temporizador Pomodoro) y lo extiende con `kanban:Board`, `kanban:Column` (`rdfs:subClassOf tmo:TaskState`), `kanban:Card`, `kanban:inColumn`, `kanban:columnIndex`, `kanban:columnColor`, `kanban:wipLimit`, `tmo:priority` y `tmo:dueDate`.
+    *   **Columnas 100% Personalizables**: Inicializa automáticamente 4 columnas (*Por hacer*, *En progreso*, *En revisión*, *Hecho*) que cada usuario puede crear, renombrar, cambiar de color, reordenar (`◀` / `▶`), configurar con límite WIP o eliminar (migrando sus tarjetas de forma segura).
+    *   **Tarjetas Vinculables a Cualquier Nodo del Lienzo**: Cada tarjeta admite múltiples nodos de cualquier categoría del lienzo (Proyectos, Investigadores, Tesistas, Temáticas CSO, Papers, Borradores, Tesis, Reuniones, Datasets, etc.), asignando automáticamente la subpropiedad semántica correspondiente de `rfu:involvesNode` (`kanban:forProject`, `kanban:involvesPerson`, `kanban:aboutTopic`, `kanban:relatesToPublication`, `kanban:relatesToEvent`, `kanban:relatesToResource`).
+    *   **Interacción Fluida y Filtros**: Movimiento entre columnas mediante **Drag & Drop** o botones rápidos `◀` / `▶`, además de filtros en tiempo real por texto, categoría de nodo, nodo específico del lienzo y prioridad.
 *   **Selector de Temas Visuales del Lienzo (`#btnSelectorTema`)**:
     *   Permite alternar instantáneamente entre **5 paletas de color curadas** con persistencia automática en `localStorage` (`canvas_theme`):
         1. **☀️ DireAtento Clásico (`classic`)**: Marfil editorial claro con acentos azul noche y cobre cálido.
