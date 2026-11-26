@@ -129,6 +129,10 @@ Levanta ambos servidores para disfrutar del Hot Module Replacement (HMR) y desar
 
 ## 🎨 Funcionalidades Destacadas del Canvas
 
+*   **Panel Lateral Compacto de Filtros Visuales (`#canvasFilterPanel`)**:
+    *   Ubicado de forma discreta y plegable en el costado izquierdo del lienzo (`~204px` expandido o botón mínimo al colapsar).
+    *   Permite a cada usuario marcar o desmarcar en tiempo real qué **tipos de tarjetas** (Investigadores, Tesistas, Proyectos, Papers, Tesis, Tópicos CSO, Reuniones, etc.) y qué **tipos de propiedades/relaciones** (`vivo:advisor`, `dct:subject`, `dblp:authoredBy`, etc.) desea visualizar u ocultar en el lienzo sin alterar la base de conocimiento en GraphDB.
+    *   Las preferencias de visibilidad se guardan por usuario en `localStorage` (`direatento_canvas_filters_<uid>`).
 *   **Tablero Kanban Personal Semántico (`#kanbanPanel`)**:
     *   Accesible desde la pestaña **📋 Kanban** en la barra superior, aislado en el espacio personal de cada usuario (`rfu:createdBy`).
     *   **Modelado Ontológico (`TMO` + `ontologies/kanban.ttl`)**: Reutiliza `tmo:Task` (compatible con el temporizador Pomodoro) y lo extiende con `kanban:Board`, `kanban:Column` (`rdfs:subClassOf tmo:TaskState`), `kanban:Card`, `kanban:inColumn`, `kanban:columnIndex`, `kanban:columnColor`, `kanban:wipLimit`, `tmo:priority` y `tmo:dueDate`.

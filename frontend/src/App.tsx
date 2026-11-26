@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { PomodoroTimer } from './components/PomodoroTimer';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import type { User } from 'firebase/auth';
@@ -12,7 +12,14 @@ import { AdminUsersModal } from './components/AdminUsersModal';
 import { AdminCatalogPanel } from './components/AdminCatalogPanel';
 import { MeetingsPanel } from './components/MeetingsPanel';
 import { KanbanPanel } from './components/KanbanPanel';
+import { CanvasFilterPanel } from './components/CanvasFilterPanel';
 import { isKanbanInternalResource } from './utils/kanban';
+import {
+  extractCanvasFilterGroups,
+  filterVisibleCanvasItems,
+  loadUserCanvasFilters,
+  saveUserCanvasFilters,
+} from './utils/canvasFilters';
 import { lit, iri, httpIri, num, isValidUriSuffix } from './utils/sparql';
 
 interface RDFNode {
@@ -730,6 +737,63 @@ SELECT ?s ?p ?o WHERE {
 
   // View switcher state: 'canvas' vs 'meetings' vs 'kanban' vs 'admin-catalog'
   const [currentView, setCurrentView] = useState<'canvas' | 'meetings' | 'kanban' | 'admin-catalog'>('canvas');
+
+  // Visual Canvas Filters (per-user, purely visual)
+  const [hiddenNodeTypes, setHiddenNodeTypes] = useState<string[]>([]);
+  const [hiddenPredicates, setHiddenPredicates] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    const saved = loadUserCanvasFilters(user.uid);
+    setHiddenNodeTypes(saved.hiddenNodeTypes);
+    setHiddenPredicates(saved.hiddenPredicates);
+  }, [user?.uid]);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    saveUserCanvasFilters(user.uid, { hiddenNodeTypes, hiddenPredicates });
+  }, [user?.uid, hiddenNodeTypes, hiddenPredicates]);
+
+  const canvasFilterGroups = useMemo(
+    () => extractCanvasFilterGroups(nodes, connections),
+    [nodes, connections]
+  );
+
+  const { visibleNodes, visibleConnections } = useMemo(
+    () => filterVisibleCanvasItems(nodes, connections, hiddenNodeTypes, hiddenPredicates),
+    [nodes, connections, hiddenNodeTypes, hiddenPredicates]
+  );
+
+  const handleToggleFilterNodeType = useCallback((key: string) => {
+    setHiddenNodeTypes((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  }, []);
+
+  const handleToggleFilterPredicate = useCallback((uri: string) => {
+    setHiddenPredicates((prev) =>
+      prev.includes(uri) ? prev.filter((u) => u !== uri) : [...prev, uri]
+    );
+  }, []);
+
+  const handleSetAllNodeTypesVisible = useCallback(
+    (visible: boolean) => {
+      setHiddenNodeTypes(visible ? [] : canvasFilterGroups.nodeTypes.map((g) => g.key));
+    },
+    [canvasFilterGroups.nodeTypes]
+  );
+
+  const handleSetAllPredicatesVisible = useCallback(
+    (visible: boolean) => {
+      setHiddenPredicates(visible ? [] : canvasFilterGroups.predicates.map((p) => p.uri));
+    },
+    [canvasFilterGroups.predicates]
+  );
+
+  const handleResetCanvasFilters = useCallback(() => {
+    setHiddenNodeTypes([]);
+    setHiddenPredicates([]);
+  }, []);
 
   // SuperAdmin User Management Modal state
   const [showAdminModal, setShowAdminModal] = useState(false);
@@ -3090,6 +3154,17 @@ SELECT ?s ?p ?o WHERE {
           onWheel={handleWheel}
         >
         {isDev && <span className="dev-tag-badge">#canvasMain</span>}
+        <CanvasFilterPanel
+          nodeTypes={canvasFilterGroups.nodeTypes}
+          predicates={canvasFilterGroups.predicates}
+          hiddenNodeTypes={hiddenNodeTypes}
+          hiddenPredicates={hiddenPredicates}
+          onToggleNodeType={handleToggleFilterNodeType}
+          onTogglePredicate={handleToggleFilterPredicate}
+          onSetAllNodeTypesVisible={handleSetAllNodeTypesVisible}
+          onSetAllPredicatesVisible={handleSetAllPredicatesVisible}
+          onResetAll={handleResetCanvasFilters}
+        />
         <div 
           className="canvas-viewport"
           style={{
@@ -3106,15 +3181,15 @@ SELECT ?s ?p ?o WHERE {
             {(() => {
               // Group connections by node pair key (unordered) to identify multi-edges
               const pairGroups: Record<string, RDFConnection[]> = {};
-              connections.forEach(conn => {
+              visibleConnections.forEach(conn => {
                 const pairKey = [conn.from, conn.to].sort().join(':::');
                 if (!pairGroups[pairKey]) pairGroups[pairKey] = [];
                 pairGroups[pairKey].push(conn);
               });
 
-              return connections.map((conn) => {
-                const fromNode = nodes.find(n => n.uri === conn.from);
-                const toNode = nodes.find(n => n.uri === conn.to);
+              return visibleConnections.map((conn) => {
+                const fromNode = visibleNodes.find(n => n.uri === conn.from);
+                const toNode = visibleNodes.find(n => n.uri === conn.to);
                 
                 if (!fromNode || !toNode) return null;
 
@@ -3262,14 +3337,14 @@ SELECT ?s ?p ?o WHERE {
           </svg>
 
           {/* Cards / Nodes */}
-          {nodes.map((node) => {
+          {visibleNodes.map((node) => {
             const isSelected = selectedNode?.uri === node.uri;
             const isConnectSrc = connectSourceNode === node.uri;
             const isSelf = node.uri === associatedResearcher;
             const nodeDomId = getNodeComponentId(node.type, node.thesisType);
 
             // Outgoing connections calculation for Focus Mode Hub
-            const outgoingConnections = connections.filter(c => c.from === node.uri);
+            const outgoingConnections = visibleConnections.filter(c => c.from === node.uri);
             const outgoingCount = outgoingConnections.length;
             const isNodeHovered = hoveredNodeUri === node.uri;
             const isNodePinned = pinnedNodeUris.includes(node.uri);
